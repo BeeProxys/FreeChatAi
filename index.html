@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+<title>FreeChatAi</title>
+
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="FreeChatAi">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0b0d12">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+
+<style>
+  :root{
+    color-scheme: dark;
+    --bg: #0b0d12;
+    --sidebar-bg: rgba(20, 23, 32, 0.72);
+    --panel-2: rgba(255,255,255,0.055);
+    --panel-2-hover: rgba(255,255,255,0.09);
+    --border: rgba(255,255,255,0.09);
+    --border-soft: rgba(255,255,255,0.06);
+    --text: #f2f3f7;
+    --text-dim: #8e94a3;
+    --text-faint: #5c6270;
+    --accent: #38e8c6;
+    --accent-grad: linear-gradient(135deg, #38e8c6, #3a7bd5);
+    --user-bubble: linear-gradient(135deg, #2c5fb0, #223d73);
+    --bot-bubble: rgba(255,255,255,0.055);
+    --danger: #ff6b6b;
+    --radius-md: 14px;
+    --radius-sm: 10px;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+  }
+
+  *{box-sizing:border-box; -webkit-tap-highlight-color: transparent;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", Inter, Roboto, sans-serif;
+    background:
+      radial-gradient(1200px 600px at 15% -10%, rgba(58,123,213,0.16), transparent 60%),
+      radial-gradient(1000px 500px at 100% 10%, rgba(56,232,198,0.10), transparent 55%),
+      var(--bg);
+    color: var(--text);
+    display:flex;
+    height:100vh;
+    overflow:hidden;
+    -webkit-font-smoothing: antialiased;
+    overscroll-behavior: none;
+  }
+  textarea, input{user-select:text;}
+
+  /* ===== Sidebar (iPadOS Split View style) ===== */
+  #sidebar{
+    width:300px;
+    min-width:300px;
+    background: var(--sidebar-bg);
+    backdrop-filter: blur(30px) saturate(180%);
+    -webkit-backdrop-filter: blur(30px) saturate(180%);
+    border-right:1px solid var(--border-soft);
+    display:flex;
+    flex-direction:column;
+    padding: calc(18px + var(--safe-top)) 16px 16px calc(16px + var(--safe-left));
+    gap:20px;
+    overflow-y:auto;
+    transition: transform .32s cubic-bezier(.32,.72,0,1), margin-left .32s cubic-bezier(.32,.72,0,1);
+    z-index:20;
+  }
+  #sidebar.collapsed{ margin-left:-300px; }
+
+  .brand{
+    display:flex; align-items:center; gap:10px;
+    font-weight:700; font-size:1.2rem; letter-spacing:-0.02em;
+    padding: 2px 2px 4px;
+  }
+  .brand .mark{
+    width:28px;height:28px;border-radius:9px;
+    background: var(--accent-grad);
+    display:flex; align-items:center; justify-content:center;
+    box-shadow: 0 4px 14px rgba(56,232,198,0.35);
+    flex-shrink:0;
+  }
+  .brand .mark svg{width:16px;height:16px;}
+
+  .card{
+    background: var(--panel-2);
+    border:1px solid var(--border-soft);
+    border-radius: var(--radius-md);
+    padding:14px;
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+  }
+
+  .section-label{
+    font-size:0.68rem;
+    text-transform:uppercase;
+    letter-spacing:0.07em;
+    color: var(--text-dim);
+    font-weight:600;
+    padding: 0 2px;
+  }
+
+  select, button, input[type="text"], textarea{
+    font-family:inherit;
+    font-size:0.92rem;
+    color: var(--text);
+  }
+  select{
+    width:100%;
+    cursor:pointer;
+    background: var(--panel-2);
+    border:1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding:11px 12px;
+    outline:none;
+    appearance:none;
+    -webkit-appearance:none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%238e94a3'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;
+    background-position: right 14px center;
+  }
+  select:focus{border-color: var(--accent);}
+
+  button{
+    cursor:pointer;
+    transition: background .15s, border-color .15s, transform .1s, opacity .15s;
+    border:1px solid var(--border);
+    background: var(--panel-2);
+    border-radius: var(--radius-sm);
+    padding:11px 14px;
+  }
+  button:hover{background: var(--panel-2-hover);}
+  button:active{transform: scale(0.97);}
+  button:disabled{opacity:0.4; cursor:not-allowed; transform:none;}
+
+  .btn-primary{
+    background: var(--accent-grad);
+    color:#04211c;
+    border:none;
+    font-weight:600;
+    box-shadow: 0 4px 16px rgba(56,232,198,0.22);
+  }
+  .btn-primary:hover{filter:brightness(1.06);}
+  .btn-primary:disabled{background: rgba(56,232,198,0.25); color:rgba(4,33,28,0.5); box-shadow:none;}
+
+  #progress-wrap{ display:none; flex-direction:column; gap:8px; }
+  #progress-bar-bg{
+    width:100%; height:5px; background: rgba(255,255,255,0.08);
+    border-radius:4px; overflow:hidden;
+  }
+  #progress-bar{
+    height:100%; width:0%; background: var(--accent-grad);
+    transition: width .2s; border-radius:4px;
+  }
+  #progress-text{ font-size:0.74rem; color: var(--text-dim); }
+
+  #status-pill{
+    display:inline-flex; align-items:center; gap:7px;
+    font-size:0.76rem; font-weight:500; padding:6px 12px;
+    border-radius:999px; background: var(--panel-2);
+    border:1px solid var(--border-soft); color: var(--text-dim);
+    width:fit-content;
+  }
+  #status-pill .dot{width:7px;height:7px;border-radius:50%;background:var(--text-faint); transition: background .2s;}
+  #status-pill.ready .dot{background: var(--accent); box-shadow:0 0 8px var(--accent);}
+  #status-pill.ready{color: var(--accent);}
+  #status-pill.loading .dot{background:#f5c563; box-shadow:0 0 8px #f5c563; animation: pulse 1s infinite;}
+  #status-pill.loading{color:#f5c563;}
+  #status-pill.error .dot{background: var(--danger);}
+  #status-pill.error{color: var(--danger);}
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:.4;}}
+
+  .sidebar-footer{
+    margin-top:auto; font-size:0.72rem; color: var(--text-faint);
+    line-height:1.55; padding-top:14px; border-top:1px solid var(--border-soft);
+  }
+  .sidebar-footer a{color: var(--accent); text-decoration:none;}
+  .sidebar-footer a:hover{text-decoration:underline;}
+
+  textarea#system-prompt{
+    width:100%; min-height:64px; resize:vertical; line-height:1.45;
+    background: var(--panel-2); border:1px solid var(--border);
+    border-radius: var(--radius-sm); padding:10px 12px; outline:none;
+  }
+  textarea#system-prompt:focus{border-color: var(--accent);}
+
+  input[type="range"]{
+    -webkit-appearance:none; appearance:none; width:100%; height:4px;
+    border-radius:4px; background: rgba(255,255,255,0.12); outline:none;
+  }
+  input[type="range"]::-webkit-slider-thumb{
+    -webkit-appearance:none; width:18px; height:18px; border-radius:50%;
+    background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,0.4); cursor:pointer;
+  }
+  .slider-row{display:flex; align-items:center; justify-content:space-between;}
+  .slider-value{
+    font-size:0.78rem; color: var(--text-dim); font-variant-numeric: tabular-nums;
+    background: var(--panel-2); padding:2px 8px; border-radius:6px;
+  }
+
+  /* ===== Main area ===== */
+  #main{ flex:1; display:flex; flex-direction:column; min-width:0; position:relative; }
+  #chat-header{
+    padding: calc(16px + var(--safe-top)) calc(24px + var(--safe-right)) 14px 24px;
+    display:flex; align-items:center; justify-content:space-between; gap:12px;
+    background: rgba(11,13,18,0.55);
+    backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+    border-bottom:1px solid var(--border-soft);
+    z-index:5;
+  }
+  #chat-header h1{
+    font-size:1rem; font-weight:600; margin:0; color: var(--text-dim);
+    display:flex; align-items:center; gap:8px;
+  }
+  #chat-header h1 span{color:var(--text);}
+  #chat-header-left{display:flex; align-items:center; gap:12px;}
+
+  #menu-btn{
+    display:inline-flex; align-items:center; justify-content:center;
+    width:36px; height:36px; padding:0;
+    background: var(--panel-2); border:1px solid var(--border-soft);
+    border-radius:10px; color: var(--text); flex-shrink:0;
+  }
+  #menu-btn svg{width:18px; height:18px;}
+
+  #clear-btn{
+    background:transparent; border:1px solid var(--border-soft);
+    color: var(--text-dim); font-size:0.82rem; padding:8px 14px; border-radius:999px;
+  }
+  #clear-btn:hover{color: var(--danger); border-color: rgba(255,107,107,0.4); background: rgba(255,107,107,0.06);}
+
+  #messages{
+    flex:1; overflow-y:auto;
+    padding: 20px calc(24px + var(--safe-right)) 20px 24px;
+    display:flex; flex-direction:column; gap:14px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .msg{
+    max-width:68%; padding:12px 16px; border-radius: var(--radius-md);
+    line-height:1.5; font-size:0.95rem; white-space:pre-wrap; word-wrap:break-word;
+    animation: rise .25s cubic-bezier(.2,.8,.2,1);
+    user-select:text;
+  }
+  @keyframes rise{from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:translateY(0);}}
+  .msg.user{
+    align-self:flex-end; background: var(--user-bubble);
+    border-bottom-right-radius:5px; box-shadow: 0 2px 10px rgba(34,61,115,0.3);
+  }
+  .msg.assistant{
+    align-self:flex-start; background: var(--bot-bubble);
+    border:1px solid var(--border-soft); border-bottom-left-radius:5px;
+  }
+  .msg.system-note{
+    align-self:center; background:transparent; color: var(--text-faint);
+    font-size:0.8rem; font-style:italic; max-width:90%; text-align:center; animation:none;
+  }
+  .msg .role-label{
+    display:block; font-size:0.66rem; text-transform:uppercase;
+    letter-spacing:0.07em; color: var(--text-dim); margin-bottom:5px; font-weight:600;
+  }
+  .msg.user .role-label{color:#a9c2ef;}
+  .msg.assistant .role-label{color: var(--accent);}
+
+  #empty-state{
+    flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center; color: var(--text-dim); padding:24px; gap:14px;
+  }
+  #empty-state .glyph{
+    width:64px; height:64px; border-radius:20px; background: var(--accent-grad);
+    display:flex; align-items:center; justify-content:center;
+    box-shadow: 0 8px 30px rgba(56,232,198,0.25); margin-bottom:4px;
+  }
+  #empty-state .glyph svg{width:32px; height:32px;}
+  #empty-state h2{color: var(--text); font-weight:700; margin:0; font-size:1.25rem; letter-spacing:-0.01em;}
+  #empty-state p{max-width:420px; margin:0; font-size:0.92rem; line-height:1.55;}
+
+  #composer{
+    padding: 14px calc(24px + var(--safe-right)) calc(18px + var(--safe-bottom)) 24px;
+    display:flex; gap:10px; align-items:flex-end;
+    background: rgba(11,13,18,0.55);
+    backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+    border-top:1px solid var(--border-soft);
+  }
+  #composer-inner{
+    flex:1; display:flex; align-items:flex-end; gap:10px;
+    background: var(--panel-2); border:1px solid var(--border);
+    border-radius:18px; padding:6px 6px 6px 16px;
+  }
+  #composer-inner:focus-within{border-color: var(--accent);}
+  #composer textarea{
+    flex:1; min-height:26px; max-height:150px; resize:none; line-height:1.4;
+    background:transparent; border:none; outline:none; padding:9px 0;
+  }
+  #send-btn{
+    height:38px; width:38px; padding:0; border-radius:50%;
+    display:flex; align-items:center; justify-content:center; flex-shrink:0;
+  }
+  #send-btn svg{width:16px; height:16px;}
+
+  .typing-dots{display:inline-flex; gap:4px; align-items:center; padding:4px 0;}
+  .typing-dots span{
+    width:6px;height:6px;border-radius:50%; background: var(--accent);
+    animation: blink 1.2s infinite ease-in-out;
+  }
+  .typing-dots span:nth-child(2){animation-delay:.2s;}
+  .typing-dots span:nth-child(3){animation-delay:.4s;}
+  @keyframes blink{0%,80%,100%{opacity:.2;}40%{opacity:1;}}
+
+  ::-webkit-scrollbar{width:7px;}
+  ::-webkit-scrollbar-track{background:transparent;}
+  ::-webkit-scrollbar-thumb{background: rgba(255,255,255,0.14); border-radius:4px;}
+  ::-webkit-scrollbar-thumb:hover{background: rgba(255,255,255,0.22);}
+
+  #scrim{ display:none; position:fixed; inset:0; background: rgba(0,0,0,0.35); z-index:15; }
+
+  @media (max-width: 820px){
+    #sidebar{
+      position:fixed; top:0; bottom:0; left:0; height:100%;
+      transform:translateX(-100%); margin-left:0 !important;
+      width:82%; max-width:320px; box-shadow: 20px 0 60px rgba(0,0,0,0.4);
+    }
+    #sidebar.open{transform:translateX(0);}
+    #sidebar.open ~ #scrim, #scrim.show{display:block;}
+    .msg{max-width:86%;}
+  }
+  @media (min-width:821px){ #scrim{display:none !important;} }
+</style>
+</head>
+<body>
+
+<div id="scrim"></div>
+
+<aside id="sidebar">
+  <div class="brand">
+    <span class="mark">
+      <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="#04211c" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="#04211c"/></svg>
+    </span>
+    FreeChatAi
+  </div>
+
+  <div class="card">
+    <div class="section-label">Model</div>
+    <select id="model-select"></select>
+    <div id="status-pill"><span class="dot"></span><span id="status-text">Not loaded</span></div>
+    <button id="load-btn" class="btn-primary">Load model</button>
+    <div id="progress-wrap">
+      <div id="progress-bar-bg"><div id="progress-bar"></div></div>
+      <div id="progress-text">Preparing…</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-label">System prompt</div>
+    <textarea id="system-prompt" placeholder="You are a helpful assistant.">You are a helpful, concise assistant.</textarea>
+  </div>
+
+  <div class="card">
+    <div class="slider-row">
+      <div class="section-label" style="padding:0;">Temperature</div>
+      <span class="slider-value" id="temp-value">0.7</span>
+    </div>
+    <input type="range" id="temp-slider" min="0" max="1.5" step="0.1" value="0.7">
+  </div>
+
+  <div id="install-card" class="card" style="display:none;">
+    <div class="section-label">Install</div>
+    <div style="font-size:0.85rem; color:var(--text-dim); line-height:1.5;">
+      Tap the Share icon <strong>⬆️</strong> in Safari, then choose <strong>Add to Home Screen</strong>. FreeChatAi will launch full-screen like a native app, with its own icon.
+    </div>
+  </div>
+
+  <div class="sidebar-footer">
+    Runs 100% locally in your browser via <a href="https://github.com/mlc-ai/web-llm" target="_blank" rel="noopener">WebLLM</a>.
+    Nothing is sent to a server. First load downloads and caches model weights (can be 500MB–4GB). Requires Safari 17+ / a WebGPU-capable browser.
+  </div>
+</aside>
+
+<main id="main">
+  <div id="chat-header">
+    <div id="chat-header-left">
+      <button id="menu-btn" aria-label="Toggle sidebar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+      <h1>Chat with <span id="active-model-name">no model loaded</span></h1>
+    </div>
+    <button id="clear-btn">Clear chat</button>
+  </div>
+
+  <div id="empty-state">
+    <div class="glyph"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="#04211c" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="#04211c"/></svg></div>
+    <h2>Welcome to FreeChatAi</h2>
+    <p>Pick a model in the sidebar and tap "Load model" to download and initialize it locally in your browser. Once ready, start chatting — no API keys, no server, no data leaving your device.</p>
+  </div>
+
+  <div id="messages" style="display:none;"></div>
+
+  <div id="composer">
+    <div id="composer-inner">
+      <textarea id="user-input" placeholder="Message FreeChatAi…" disabled rows="1"></textarea>
+      <button id="send-btn" class="btn-primary" disabled aria-label="Send">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l14-7-7 14-2-5-5-2z"/></svg>
+      </button>
+    </div>
+  </div>
+</main>
+
+<script type="module">
+import * as webllm from "https://esm.run/@mlc-ai/web-llm";
+
+const modelSelect = document.getElementById('model-select');
+const loadBtn = document.getElementById('load-btn');
+const statusPill = document.getElementById('status-pill');
+const statusText = document.getElementById('status-text');
+const progressWrap = document.getElementById('progress-wrap');
+const progressBar = document.getElementById('progress-bar');
+const progressText = document.getElementById('progress-text');
+const systemPromptEl = document.getElementById('system-prompt');
+const tempSlider = document.getElementById('temp-slider');
+const tempValue = document.getElementById('temp-value');
+const messagesEl = document.getElementById('messages');
+const emptyState = document.getElementById('empty-state');
+const userInput = document.getElementById('user-input');
+const sendBtn = document.getElementById('send-btn');
+const clearBtn = document.getElementById('clear-btn');
+const activeModelName = document.getElementById('active-model-name');
+const menuBtn = document.getElementById('menu-btn');
+const sidebar = document.getElementById('sidebar');
+const scrim = document.getElementById('scrim');
+
+let engine = null;
+let history = [];
+let generating = false;
+
+function populateModels(){
+  const list = webllm.prebuiltAppConfig.model_list.map(m => m.model_id);
+  const preferredOrder = [
+    "Llama-3.2-3B-Instruct-q4f16_1-MLC",
+    "Llama-3.2-1B-Instruct-q4f16_1-MLC",
+    "Llama-3.1-8B-Instruct-q4f16_1-MLC",
+    "Phi-3.5-mini-instruct-q4f16_1-MLC",
+    "Qwen2.5-1.5B-Instruct-q4f16_1-MLC",
+    "Qwen2.5-3B-Instruct-q4f16_1-MLC",
+    "gemma-2-2b-it-q4f16_1-MLC",
+  ];
+  const seen = new Set();
+  const ordered = [];
+  preferredOrder.forEach(id => { if(list.includes(id) && !seen.has(id)){ ordered.push(id); seen.add(id);} });
+  list.forEach(id => { if(!seen.has(id)){ ordered.push(id); seen.add(id);} });
+
+  modelSelect.innerHTML = '';
+  ordered.forEach(id => {
+    const opt = document.createElement('option');
+    opt.value = id;
+    opt.textContent = id;
+    modelSelect.appendChild(opt);
+  });
+}
+populateModels();
+
+function setStatus(state, text){
+  statusPill.classList.remove('ready','loading','error');
+  if(state) statusPill.classList.add(state);
+  statusText.textContent = text;
+}
+
+function setBusyUI(busy){
+  loadBtn.disabled = busy;
+  modelSelect.disabled = busy;
+}
+
+loadBtn.addEventListener('click', async () => {
+  const modelId = modelSelect.value;
+  if(!modelId) return;
+
+  setBusyUI(true);
+  setStatus('loading', 'Loading…');
+  progressWrap.style.display = 'flex';
+  progressBar.style.width = '0%';
+  progressText.textContent = 'Preparing…';
+  userInput.disabled = true;
+  sendBtn.disabled = true;
+
+  try{
+    const initProgressCallback = (report) => {
+      const pct = Math.round((report.progress || 0) * 100);
+      progressBar.style.width = pct + '%';
+      progressText.textContent = report.text || (pct + '%');
+    };
+
+    if(engine){ try{ await engine.unload(); }catch(e){} }
+
+    engine = new webllm.MLCEngine();
+    engine.setInitProgressCallback(initProgressCallback);
+    await engine.reload(modelId);
+
+    activeModelName.textContent = modelId;
+    setStatus('ready', 'Ready');
+    progressText.textContent = 'Model loaded ✓';
+    userInput.disabled = false;
+    sendBtn.disabled = false;
+    userInput.focus();
+    addSystemNote(`Model "${modelId}" loaded and ready.`);
+  }catch(err){
+    console.error(err);
+    setStatus('error', 'Failed to load');
+    progressText.textContent = 'Error: ' + (err?.message || err);
+    addSystemNote('Failed to load model: ' + (err?.message || err) + '. Make sure your browser supports WebGPU.');
+  }finally{
+    setBusyUI(false);
+  }
+});
+
+tempSlider.addEventListener('input', () => { tempValue.textContent = tempSlider.value; });
+
+function showChatUI(){
+  emptyState.style.display = 'none';
+  messagesEl.style.display = 'flex';
+}
+
+function addSystemNote(text){
+  showChatUI();
+  const div = document.createElement('div');
+  div.className = 'msg system-note';
+  div.textContent = text;
+  messagesEl.appendChild(div);
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+}
+
+function addMessageBubble(role, content){
+  showChatUI();
+  const div = document.createElement('div');
+  div.className = 'msg ' + role;
+  const label = document.createElement('span');
+  label.className = 'role-label';
+  label.textContent = role === 'user' ? 'You' : 'Assistant';
+  const body = document.createElement('span');
+  body.className = 'body-text';
+  body.textContent = content;
+  div.appendChild(label);
+  div.appendChild(body);
+  messagesEl.appendChild(div);
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+  return body;
+}
+
+function addTypingIndicator(){
+  showChatUI();
+  const div = document.createElement('div');
+  div.className = 'msg assistant';
+  div.id = 'typing-indicator';
+  const label = document.createElement('span');
+  label.className = 'role-label';
+  label.textContent = 'Assistant';
+  const dots = document.createElement('div');
+  dots.className = 'typing-dots';
+  dots.innerHTML = '<span></span><span></span><span></span>';
+  div.appendChild(label);
+  div.appendChild(dots);
+  messagesEl.appendChild(div);
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+  return div;
+}
+
+async function sendMessage(){
+  const text = userInput.value.trim();
+  if(!text || !engine || generating) return;
+
+  userInput.value = '';
+  userInput.style.height = 'auto';
+  addMessageBubble('user', text);
+  history.push({role:'user', content:text});
+
+  generating = true;
+  sendBtn.disabled = true;
+  userInput.disabled = true;
+
+  const typingEl = addTypingIndicator();
+
+  try{
+    const messages = [
+      { role: 'system', content: systemPromptEl.value || 'You are a helpful assistant.' },
+      ...history
+    ];
+    const temperature = parseFloat(tempSlider.value);
+
+    const chunks = await engine.chat.completions.create({
+      messages, temperature, stream: true,
+    });
+
+    let fullText = '';
+    let bodyEl = null;
+
+    for await (const chunk of chunks){
+      const delta = chunk.choices?.[0]?.delta?.content || '';
+      if(delta){
+        if(!bodyEl){ typingEl.remove(); bodyEl = addMessageBubble('assistant', ''); }
+        fullText += delta;
+        bodyEl.textContent = fullText;
+        messagesEl.scrollTop = messagesEl.scrollHeight;
+      }
+    }
+
+    if(!bodyEl){ typingEl.remove(); addMessageBubble('assistant', '(no response)'); }
+    history.push({role:'assistant', content: fullText});
+  }catch(err){
+    console.error(err);
+    const el = document.getElementById('typing-indicator');
+    if(el) el.remove();
+    addSystemNote('Error generating response: ' + (err?.message || err));
+  }finally{
+    generating = false;
+    sendBtn.disabled = false;
+    userInput.disabled = false;
+    userInput.focus();
+  }
+}
+
+sendBtn.addEventListener('click', sendMessage);
+userInput.addEventListener('keydown', (e) => {
+  if(e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); sendMessage(); }
+});
+userInput.addEventListener('input', () => {
+  userInput.style.height = 'auto';
+  userInput.style.height = Math.min(userInput.scrollHeight, 150) + 'px';
+});
+
+clearBtn.addEventListener('click', () => {
+  history = [];
+  messagesEl.innerHTML = '';
+  messagesEl.style.display = 'none';
+  emptyState.style.display = 'flex';
+});
+
+function toggleSidebar(){
+  const narrow = window.innerWidth <= 820;
+  if(narrow){
+    sidebar.classList.toggle('open');
+    scrim.classList.toggle('show', sidebar.classList.contains('open'));
+  }else{
+    sidebar.classList.toggle('collapsed');
+  }
+}
+menuBtn.addEventListener('click', toggleSidebar);
+scrim.addEventListener('click', () => {
+  sidebar.classList.remove('open');
+  scrim.classList.remove('show');
+});
+
+if(!('gpu' in navigator)){
+  setStatus('error', 'WebGPU unsupported');
+  addSystemNote('Your browser does not appear to support WebGPU, which is required to run local models. On iPad, use Safari 17+ (WebGPU is on by default in recent versions).');
+  loadBtn.disabled = true;
+}
+
+// ---- PWA: register service worker for installability + offline app shell ----
+if('serviceWorker' in navigator){
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch((err) => {
+      console.warn('Service worker registration failed:', err);
+    });
+  });
+}
+
+// ---- Show "Add to Home Screen" hint only if not already installed ----
+const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+if(!isStandalone){
+  const installCard = document.getElementById('install-card');
+  if(installCard) installCard.style.display = 'flex';
+}
+</script>
+</body>
+</html>
